@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Turnos OND - Despegar</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .header h1 { color: #667eea; font-size: 2.5em; margin-bottom: 10px; }
+        .header p { color: #666; font-size: 1.1em; }
+        .info-box {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .info-box h2 { font-size: 1.5em; margin-bottom: 10px; }
+        .info-box p { font-size: 1.2em; }
+        .date-selector {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .date-selector h3 { color: #667eea; margin-bottom: 15px; font-size: 1.3em; }
+        .date-selector input[type="date"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            background: white;
+        }
+        .selected-date-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .selected-date-info h2 { font-size: 1.8em; margin-bottom: 5px; }
+        .selected-date-info p { font-size: 1.1em; opacity: 0.9; }
+        .timezone-selector {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .timezone-selector h3 { margin-bottom: 15px; color: #667eea; }
+        .timezone-selector select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            font-size: 1em;
+            cursor: pointer;
+        }
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        .team-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .team-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+        }
+        .team-card.available { border-left: 5px solid #10b981; }
+        .team-card.offline { border-left: 5px solid #ef4444; }
+        .status-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+        .status-badge.available { background: #10b981; color: white; }
+        .status-badge.offline { background: #ef4444; color: white; }
+        .team-name { font-size: 1.4em; color: #333; margin-bottom: 10px; font-weight: bold; }
+        .team-country {
+            color: #667eea;
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .schedule-info { background: #f8f9fa; padding: 15px; border-radius: 10px; margin-top: 15px; }
+        .schedule-title { font-weight: bold; color: #555; margin-bottom: 10px; font-size: 0.95em; }
+        .time-slot {
+            background: white;
+            padding: 12px 15px;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+        }
+        .time-slot.same-timezone {
+            border-left: 3px solid #f59e0b;
+            background: #fffbeb;
+        }
+        .local-time { font-weight: bold; color: #667eea; font-size: 1.1em; }
+        .original-time { color: #999; font-size: 0.9em; margin-top: 5px; }
+        .timezone-badge {
+            display: inline-block;
+            background: #f59e0b;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+        .no-staff-message {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .no-staff-message h3 { color: #667eea; font-size: 1.5em; margin-bottom: 10px; }
+        .no-staff-message p { color: #666; font-size: 1.1em; }
+        .staff-count {
+            background: white;
+            border-radius: 15px;
+            padding: 15px 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .staff-count h3 { color: #667eea; font-size: 1.2em; }
+        .staff-count span { color: #10b981; font-weight: bold; font-size: 1.3em; }
+        @media (max-width: 768px) {
+            .header h1 { font-size: 1.8em; }
+            .team-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Dashboard Turnos OND</h1>
+            <p>Horarios del Equipo On Demand - Despegar</p>
+        </div>
+        
+        <div class="info-box">
+            <h2 id="userTimezone">📍 Tu zona horaria: Detectando...</h2>
+            <p id="currentTime">⏰ Hora actual: --:--</p>
+        </div>
+        
+        <div class="date-selector">
+            <h3>📅 Selecciona el día que deseas consultar:</h3>
+            <input type="date" id="dateInput" onchange="changeDate()">
+        </div>
+        
+        <div class="selected-date-info" id="selectedDateInfo" style="display: none;">
+            <h2 id="selectedDateText">--</h2>
+            <p id="selectedDayName">--</p>
+        </div>
+        
+        <div class="timezone-selector">
+            <h3>🌎 Cambiar zona horaria de visualización:</h3>
+            <select id="timezoneSelect" onchange="changeTimezone()">
+                <option value="auto">🌐 Detectar automáticamente</option>
+                <option value="America/Santiago">🇨🇱 Chile</option>
+                <option value="America/Lima">🇵🇪 Perú</option>
+                <option value="America/Bogota">🇨🇴 Colombia</option>
+                <option value="America/Cancun">🇲🇽 CUN (Cancún)</option>
+                <option value="America/Mexico_City">🇲🇽 CDMX (Ciudad de México)</option>
+                <option value="America/Argentina/Buenos_Aires">🇦🇷 Argentina</option>
+            </select>
+        </div>
+        
+        <div class="staff-count" id="staffCount" style="display: none;">
+            <h3>👥 Ejecutivos disponibles en este día: <span id="staffCountNumber">0</span></h3>
+        </div>
+        
+        <div class="team-grid" id="teamGrid"></div>
+    </div>
+    
+    <script>
+        const scheduleData = {"2026-01-05": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-06": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-07": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-08": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-09": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-10": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-11": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-12": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-13": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-14": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-15": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-16": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-17": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-18": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-19": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-20": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-21": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-22": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-23": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-24": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-25": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-01-26": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "VA", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-02-02": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "VA", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-02-03": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "VA", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-02-04": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "1", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-02-05": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "1", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-06": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-07": {"Francisca Espinosa": "VA", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-08": {"Francisca Espinosa": "VA", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-09": {"Francisca Espinosa": "VA", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-10": {"Francisca Espinosa": "VA", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-11": {"Francisca Espinosa": "VA", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-12": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-13": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-14": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-15": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-16": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-17": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-18": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-19": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-20": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-21": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-22": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-02-23": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "VA", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-03-02": {"Francisca Espinosa": null, "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": null, "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-03-03": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-03-04": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-03-05": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-03-06": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "VA", "Agustina Guido": "16"}, "2026-03-07": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": null, "Ximena Escobar": null, "Mariela Chaparro": null, "Leydi Beraun": "4", "Claudia Navarro": null, "Monica Aldana": null, "Efren Soberanes": "VA", "Agustina Guido": null}, "2026-03-08": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "6", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-03-09": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "1", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "18", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-03-10": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "18", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-03-11": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-03-12": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "18", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-03-13": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "1", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "18", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-03-14": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "6", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-03-15": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "1", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "18", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-03-16": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "18", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-03-17": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-03-18": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "18", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-03-19": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "1", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "18", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-03-20": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "6", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-03-21": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "1", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "18", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-03-22": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "18", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-03-23": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-03-30": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-03-31": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-04-01": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-04-02": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-04-03": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-04-04": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-04-05": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-04-06": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-04-07": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-04-08": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-04-09": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "18", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-04-10": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "18", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-04-11": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "18", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-04-12": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "18", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-04-13": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "18", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-04-14": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-04-15": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-04-16": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-04-17": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-04-18": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-04-19": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-04-20": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-05-04": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "5", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-05-05": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "5", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-05-06": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "5", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-05-07": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "5", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-05-08": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "5", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-05-09": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-05-10": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-05-11": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-05-12": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-05-13": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-05-14": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-05-15": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-05-16": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-05-17": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-05-18": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "10", "Agustina Guido": "16"}, "2026-05-19": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "5", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-05-20": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "5", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-05-21": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "5", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-05-22": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "5", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-05-23": {"Francisca Espinosa": "1", "Paulina Pe\u00f1a": "6", "Ximena Escobar": "1", "Mariela Chaparro": "6", "Leydi Beraun": "4", "Claudia Navarro": "18", "Monica Aldana": "5", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-05-24": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}, "2026-05-25": {"Francisca Espinosa": "6", "Paulina Pe\u00f1a": "1", "Ximena Escobar": "6", "Mariela Chaparro": "1", "Leydi Beraun": "18", "Claudia Navarro": "4", "Monica Aldana": "7", "Efren Soberanes": "9", "Agustina Guido": "16"}};
+        const scheduleCodes = {"1": {"hours": "10:00-19:00", "type": "\ud83c\udf05 Matutino"}, "3": {"hours": "12:00-21:00", "type": "\ud83c\udf06 Vespertino"}, "4": {"hours": "11:00-20:00", "type": "\ud83c\udf07 Tarde-Noche"}, "5": {"hours": "09:00-19:00", "type": "\ud83c\udf24\ufe0f Medio-Noche"}, "6": {"hours": "11:00-20:00", "type": "\u2600\ufe0f Matutino"}, "7": {"hours": "10:00-20:00", "type": "\ud83c\udf07 Tarde Ext"}, "9": {"hours": "13:00-22:00", "type": "\ud83c\udf03 CIERRE"}, "10": {"hours": "12:00-22:00", "type": "\ud83c\udf03 CIERRE"}, "16": {"hours": "09:00-18:00", "type": "\ud83c\udf04 Temprano"}, "18": {"hours": "10:00-19:00", "type": "\u2600\ufe0f Medio D\u00eda"}};
+        const teamInfo = {"Francisca Espinosa": {"country": "Chile", "timezone": "America/Santiago", "flag": "\ud83c\udde8\ud83c\uddf1"}, "Paulina Pe\u00f1a": {"country": "Chile", "timezone": "America/Santiago", "flag": "\ud83c\udde8\ud83c\uddf1"}, "Ximena Escobar": {"country": "Chile", "timezone": "America/Santiago", "flag": "\ud83c\udde8\ud83c\uddf1"}, "Mariela Chaparro": {"country": "Chile", "timezone": "America/Santiago", "flag": "\ud83c\udde8\ud83c\uddf1"}, "Leydi Beraun": {"country": "Per\u00fa", "timezone": "America/Lima", "flag": "\ud83c\uddf5\ud83c\uddea"}, "Claudia Navarro": {"country": "Per\u00fa", "timezone": "America/Lima", "flag": "\ud83c\uddf5\ud83c\uddea"}, "Monica Aldana": {"country": "Colombia", "timezone": "America/Bogota", "flag": "\ud83c\udde8\ud83c\uddf4"}, "Efren Soberanes": {"country": "M\u00e9xico", "timezone": "America/Cancun", "flag": "\ud83c\uddf2\ud83c\uddfd"}, "Agustina Guido": {"country": "Argentina", "timezone": "America/Argentina/Buenos_Aires", "flag": "\ud83c\udde6\ud83c\uddf7"}};
+        const VALID_SCHEDULE_CODES = ["1", "4", "6", "7", "9", "10", "16", "18"];
+        
+        let userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        let selectedDate = null;
+        
+        function initDate() {
+            const today = new Date();
+            const dateStr = today.toISOString().split('T')[0];
+            document.getElementById('dateInput').value = dateStr;
+            document.getElementById('dateInput').min = '2026-01-05';
+            document.getElementById('dateInput').max = '2026-05-31';
+            changeDate();
+        }
+        
+        function changeTimezone() {
+            const select = document.getElementById('timezoneSelect');
+            userTimezone = select.value === 'auto' ? Intl.DateTimeFormat().resolvedOptions().timeZone : select.value;
+            updateDisplay();
+        }
+        
+        function changeDate() {
+            selectedDate = document.getElementById('dateInput').value;
+            updateDisplay();
+        }
+        
+        function updateUserInfo() {
+            const timezoneNames = {
+                'America/Santiago': 'Chile', 'America/Lima': 'Perú', 'America/Bogota': 'Colombia',
+                'America/Cancun': 'México (Cancún)', 'America/Mexico_City': 'México (CDMX)',
+                'America/Argentina/Buenos_Aires': 'Argentina'
+            };
+            document.getElementById('userTimezone').textContent = `📍 Visualizando en: ${timezoneNames[userTimezone] || userTimezone}`;
+            
+            const now = new Date();
+            const timeString = now.toLocaleString('es-ES', {
+                timeZone: userTimezone, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+            document.getElementById('currentTime').textContent = `⏰ ${timeString}`;
+        }
+        
+        function updateSelectedDateInfo() {
+            if (!selectedDate || !scheduleData[selectedDate]) {
+                document.getElementById('selectedDateInfo').style.display = 'none';
+                return;
+            }
+            const dateObj = new Date(selectedDate + 'T12:00:00');
+            const dateText = dateObj.toLocaleDateString('es-ES', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+            });
+            document.getElementById('selectedDateText').textContent = dateText;
+            document.getElementById('selectedDayName').textContent = '📆 Horarios del equipo en servicio';
+            document.getElementById('selectedDateInfo').style.display = 'block';
+        }
+        
+        function isSameTimezone(tz1, tz2) {
+            return tz1.trim() === tz2.trim();
+        }
+        
+        function convertTime(time, fromTz, toTz) {
+            if (isSameTimezone(fromTz, toTz)) return time;
+            
+            try {
+                const [hours, minutes] = time.split(':').map(Number);
+                const sourceDateStr = selectedDate + 'T' + time + ':00';
+                const sourceDate = new Date(sourceDateStr);
+                
+                // Get UTC timestamp
+                const utcTimestamp = sourceDate.getTime();
+                
+                // Create formatter for source timezone
+                const sourceFormatter = new Intl.DateTimeFormat('en-US', {
+                    timeZone: fromTz,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false
+                });
+                
+                // Create formatter for target timezone  
+                const targetFormatter = new Intl.DateTimeFormat('en-US', {
+                    timeZone: toTz,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false
+                });
+                
+                // Get offset difference
+                const sourceTimeStr = sourceFormatter.format(sourceDate);
+                const sourceMatch = sourceTimeStr.match(/(\d+):(\d+)/);
+                if (!sourceMatch) return time;
+                
+                const sourceHours = parseInt(sourceMatch[1]);
+                const sourceMinutes = parseInt(sourceMatch[2]);
+                
+                // Calculate actual UTC time
+                const actualSourceMinutes = hours * 60 + minutes;
+                const displayedSourceMinutes = sourceHours * 60 + sourceMinutes;
+                const offsetMinutes = actualSourceMinutes - displayedSourceMinutes;
+                
+                // Apply to target
+                const targetTimeStr = targetFormatter.format(sourceDate);
+                const targetMatch = targetTimeStr.match(/(\d+):(\d+)/);
+                if (!targetMatch) return time;
+                
+                let targetHours = parseInt(targetMatch[1]);
+                let targetMinutes = parseInt(targetMatch[2]);
+                
+                // Adjust for offset
+                targetMinutes += offsetMinutes;
+                while (targetMinutes >= 60) {
+                    targetMinutes -= 60;
+                    targetHours += 1;
+                }
+                while (targetMinutes < 0) {
+                    targetMinutes += 60;
+                    targetHours -= 1;
+                }
+                if (targetHours >= 24) targetHours -= 24;
+                if (targetHours < 0) targetHours += 24;
+                
+                return `${targetHours.toString().padStart(2, '0')}:${targetMinutes.toString().padStart(2, '0')}`;
+            } catch (e) {
+                console.error('Error converting time:', e);
+                return time;
+            }
+        }
+        
+        function isValidScheduleCode(code) {
+            return code && VALID_SCHEDULE_CODES.includes(code.toString());
+        }
+        
+        function isAvailableNow(schedule, timezone) {
+            if (!isValidScheduleCode(schedule)) return false;
+            const scheduleInfo = scheduleCodes[schedule];
+            if (!scheduleInfo) return false;
+            
+            const now = new Date();
+            const today = now.toISOString().split('T')[0];
+            if (selectedDate !== today) return false;
+            
+            const currentTime = now.toLocaleString('en-US', {
+                timeZone: timezone, hour: '2-digit', minute: '2-digit', hour12: false
+            });
+            
+            const currentMinutes = parseInt(currentTime.split(':')[0]) * 60 + parseInt(currentTime.split(':')[1]);
+            const [start, end] = scheduleInfo.hours.split('-');
+            const startMinutes = parseInt(start.split(':')[0]) * 60 + parseInt(start.split(':')[1]);
+            const endMinutes = parseInt(end.split(':')[0]) * 60 + parseInt(end.split(':')[1]);
+            
+            return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
+        }
+        
+        function renderTeam() {
+            if (!selectedDate || !scheduleData[selectedDate]) {
+                document.getElementById('teamGrid').innerHTML = '<div class="no-staff-message"><h3>⚠️ Fecha no válida</h3><p>Por favor selecciona una fecha válida</p></div>';
+                document.getElementById('staffCount').style.display = 'none';
+                return;
+            }
+            
+            const grid = document.getElementById('teamGrid');
+            grid.innerHTML = '';
+            
+            const daySchedules = scheduleData[selectedDate];
+            let activeStaffCount = 0;
+            
+            Object.entries(teamInfo).forEach(([name, info]) => {
+                const scheduleCode = daySchedules[name];
+                
+                if (!isValidScheduleCode(scheduleCode)) return;
+                
+                activeStaffCount++;
+                
+                const available = isAvailableNow(scheduleCode, info.timezone);
+                const scheduleInfo = scheduleCodes[scheduleCode];
+                const sameTimezone = isSameTimezone(info.timezone, userTimezone);
+                
+                const card = document.createElement('div');
+                card.className = `team-card ${available ? 'available' : 'offline'}`;
+                
+                const [start, end] = scheduleInfo.hours.split('-');
+                
+                let timeHTML, originalTimeHTML, timeSlotClass;
+                
+                if (sameTimezone) {
+                    timeHTML = `<div class="local-time">⏰ ${start} - ${end}</div>`;
+                    originalTimeHTML = `<div class="timezone-badge">✓ Horario local ${info.country}</div>`;
+                    timeSlotClass = 'same-timezone';
+                } else {
+                    const convertedStart = convertTime(start, info.timezone, userTimezone);
+                    const convertedEnd = convertTime(end, info.timezone, userTimezone);
+                    timeHTML = `<div class="local-time">⏰ ${convertedStart} - ${convertedEnd}</div>`;
+                    originalTimeHTML = `<div class="original-time">Horario local ${info.country}: ${start} - ${end}</div>`;
+                    timeSlotClass = '';
+                }
+                
+                card.innerHTML = `
+                    <div class="status-badge ${available ? 'available' : 'offline'}">
+                        ${available ? '✅ Disponible ahora' : '🔴 Fuera de horario'}
+                    </div>
+                    <div class="team-name">${name}</div>
+                    <div class="team-country"><span>${info.flag}</span><span>${info.country}</span></div>
+                    <div class="schedule-info">
+                        <div class="schedule-title">${scheduleInfo.type}</div>
+                        <div class="time-slot ${timeSlotClass}">${timeHTML}${originalTimeHTML}</div>
+                    </div>
+                `;
+                
+                grid.appendChild(card);
+            });
+            
+            if (activeStaffCount > 0) {
+                document.getElementById('staffCountNumber').textContent = activeStaffCount;
+                document.getElementById('staffCount').style.display = 'block';
+            } else {
+                document.getElementById('staffCount').style.display = 'none';
+                grid.innerHTML = '<div class="no-staff-message"><h3>😴 No hay ejecutivos en servicio</h3><p>Todos están en vacaciones, off o sin turno este día</p></div>';
+            }
+        }
+        
+        function updateDisplay() {
+            updateUserInfo();
+            updateSelectedDateInfo();
+            renderTeam();
+        }
+        
+        initDate();
+        setInterval(updateUserInfo, 1000);
+    </script>
+</body>
+</html>
